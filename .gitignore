@@ -1,0 +1,19 @@
+.DS_Store
+build/
+DerivedData/
+.build/
+*.xcuserstate
+xcuserdata/
+*.app
+*.dmg
+*.zip
+*.p12
+*.cer
+*.mobileprovision
+*.p8
+.env
+*.xcarchive
+
+# Output of the shared build tools (release.conf)
+dist/
+.swiftpm/

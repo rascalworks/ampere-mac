@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Ampere MilkDrop</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+      }
+      #viz {
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: #000;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="viz"></canvas>
+    <script>
+      // Forward page diagnostics to the native host so failures are visible in
+      // the app's stderr instead of silently blacking out the canvas.
+      (function () {
+        function post(type, args) {
+          try {
+            window.webkit.messageHandlers.ampereLog.postMessage(
+              type + ": " + Array.prototype.map.call(args, String).join(" ")
+            );
+          } catch (e) {}
+        }
+        ["log", "warn", "error"].forEach(function (key) {
+          var original = console[key] ? console[key].bind(console) : function () {};
+          console[key] = function () {
+            post(key, arguments);
+            original.apply(console, arguments);
+          };
+        });
+        window.addEventListener("error", function (event) {
+          post("error", [event.message + " @ " + event.filename + ":" + event.lineno]);
+        });
+      })();
+    </script>
+    <script src="butterchurn.min.js"></script>
+    <script src="butterchurnPresets.min.js"></script>
+    <script src="visualizer.js"></script>
+  </body>
+</html>

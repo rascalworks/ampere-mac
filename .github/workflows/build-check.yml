@@ -1,0 +1,53 @@
+# Manual build check. It does NOT publish anything.
+#
+# Releases are made on Peter's Mac with the shared tools (see README.md):
+#   ~/.macos-release-tools/release-public-macos.sh
+# A tag push no longer starts anything here. This workflow is only a fallback to
+# check that the app still compiles and its tests pass on a runner (Actions >
+# Build check > Run workflow). It signs nothing and publishes nothing.
+#
+# Needs the repository secret TOOLS_TOKEN: a token with read access to the
+# private shared tools repo (set TOOLS_REPO below). Without it the first step
+# stops with a clear error.
+name: Build check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-check
+  cancel-in-progress: true
+
+env:
+  TOOLS_REPO: ghostmodel-core/macos-release-tools
+
+jobs:
+  check:
+    # Xcode 27 preview image. Xcode 26.6 on macos-26 crashes swift-frontend in
+    # IRGen on AmperePlayerApp.swift.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get the shared build tools
+        env:
+          TOOLS_TOKEN: ${{ secrets.TOOLS_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TOOLS_TOKEN" ]; then
+            echo "::error title=Missing secret::Repository secret TOOLS_TOKEN is not set (read access to $TOOLS_REPO)."
+            exit 1
+          fi
+          auth="Authorization: Basic $(printf 'x-access-token:%s' "$TOOLS_TOKEN" | base64 | tr -d '\n')"
+          echo "::add-mask::${auth#Authorization: Basic }"
+          git -c "http.extraheader=$auth" clone --depth 1 "https://github.com/$TOOLS_REPO.git" "$HOME/.macos-release-tools"
+
+      - name: Test
+        run: swift test
+
+      - name: Build (unsigned, universal)
+        run: ~/.macos-release-tools/build-macos-app.sh --release --universal --unsigned
